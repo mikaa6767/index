@@ -47,7 +47,8 @@ server.listen(PORT, '0.0.0.0', () => {
 if (!TIKTOK_USERNAME) {
   console.log('Configure TIKTOK_USERNAME nas variáveis do Render.');
 } else {
-  const connection = new TikTokLiveConnection(TIKTOK_USERNAME);
+  const connection = new TikTokLiveConnection(TIKTOK_USERNAME,{
+  });
 
   connection.on(WebcastEvent.CHAT, event => {
     broadcast({
