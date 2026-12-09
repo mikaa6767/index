@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>CHAT RACE</title>
+<meta name="claude:search" content="CHAT RACE é um jogo de corrida 3D arcade em 16:9 feito para transmissões ao vivo. Carrinhos de espectadores simulados disputam a pista com obstáculos, chat lateral, ranking, tabela de presentes e efeitos como foguete, gelo e tornado. Tudo é simulado, sem integração real. Lembra jogos de corrida estilo Mario Kart.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--pk:#ff2e93;--cy:#00e5ff;--yl:#ffd400;--bg:#0d0826}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#05030f;color:#fff;font-family:'Trebuchet MS',system-ui,sans-serif}
+#wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+#stage{width:min(100%,calc((100vh - 150px)*16/9));aspect-ratio:16/9;display:grid;grid-template-columns:71% 29%;container-type:inline-size;border:2px solid var(--pk);box-shadow:0 0 24px #ff2e9366;border-radius:10px;overflow:hidden;background:var(--bg)}
+#game{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#fx{pointer-events:none}
+#logo{position:absolute;left:1.5cqw;top:1cqw;font:900 3cqw/1 Impact,sans-serif;letter-spacing:.1cqw;color:#fff;text-shadow:0 0 1cqw var(--pk),.2cqw .2cqw 0 var(--pk)}
+#logo b{color:var(--yl)}
+#live{position:absolute;right:1.5cqw;top:1.2cqw;background:#e11d48;padding:.3cqw .9cqw;border-radius:2cqw;font-weight:800;font-size:1.2cqw;animation:bl 1.4s infinite}
+@keyframes bl{50%{opacity:.6}}
+#banner{position:absolute;left:50%;top:7cqw;transform:translateX(-50%) scale(.6);opacity:0;background:linear-gradient(90deg,#7b2ff7,#ff2e93);padding:.8cqw 2cqw;border-radius:3cqw;font-size:1.9cqw;white-space:nowrap;border:.2cqw solid #fff;box-shadow:0 0 2cqw var(--pk)}
+#banner.on{animation:bn 3s forwards}
+@keyframes bn{10%{opacity:1;transform:translateX(-50%) scale(1.1)}18%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1)}}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:900 16cqw Impact,sans-serif;color:var(--yl);text-shadow:0 0 3cqw #ff7a1a,.5cqw .5cqw 0 #c1121f;pointer-events:none}
+#comm{position:absolute;left:1.5cqw;right:1.5cqw;bottom:3.4cqw;background:#000b;border-left:.5cqw solid var(--cy);border-radius:1cqw;padding:.6cqw 1.2cqw;font-size:1.5cqw;display:flex;gap:1cqw;align-items:center}
+#prog{position:absolute;left:1.5cqw;right:2.5cqw;bottom:1.2cqw;height:1cqw;background:#ffffff30;border-radius:1cqw}
+#prog i{position:absolute;top:50%;width:1.6cqw;height:1.6cqw;margin:-.8cqw 0 0 -.8cqw;border-radius:50%;border:.2cqw solid #fff;transition:left .2s linear}
+#prog:after{content:"🏁";position:absolute;right:-1.8cqw;top:-.4cqw;font-size:1.6cqw}
+.pop{position:absolute;transform:translate(-50%,-50%);font:900 1.8cqw Impact,sans-serif;text-shadow:0 .2cqw 0 #000,0 0 1cqw currentColor;pointer-events:none;animation:pp 1.3s forwards;white-space:nowrap}
+@keyframes pp{to{transform:translate(-50%,-260%);opacity:0}}
+#side{display:flex;flex-direction:column;background:#120a33;border-left:2px solid var(--cy);min-height:0}
+#follow{background:linear-gradient(90deg,#ff2e93,#ff7a1a);padding:.7cqw 1cqw;font-size:1.05cqw;text-align:center;font-weight:700}
+#rank{padding:.5cqw .8cqw;border-bottom:1px solid #fff3}
+.rh{font-weight:800;font-size:1cqw;color:var(--yl);margin-bottom:.2cqw}
+.rr{display:grid;grid-template-columns:2.2cqw 1cqw 1fr 4.4cqw 5.2cqw;gap:.4cqw;align-items:center;font-size:.95cqw;padding:.13cqw 0}
+.rr.p1,.rr.p2,.rr.p3{font-size:1.2cqw;font-weight:800}
+.rr i{width:.9cqw;height:.9cqw;border-radius:50%}
+.rr .ds,.rr .sp{text-align:right}.rr small{opacity:.6;font-size:.65em;margin-left:.1cqw}
+#chat{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:.5cqw .8cqw;gap:.25cqw;font-size:.95cqw}
+.m{animation:mi .25s}@keyframes mi{from{opacity:0;transform:translateX(1cqw)}}
+.m b{margin-right:.4cqw}
+.m.cmd span{background:#00e5ff30;border-radius:.4cqw;padding:0 .4cqw;font-weight:800;color:var(--cy)}
+.m.join{color:#7cff3a}.m.gift{color:var(--yl);font-weight:700}
+#tab{border-top:1px solid #fff3;padding:.5cqw .8cqw;font-size:.8cqw;line-height:1.35}
+#tab .cm{display:flex;gap:.4cqw;margin-bottom:.35cqw;flex-wrap:wrap}
+#tab .cm span{background:#ff2e9340;border-radius:.4cqw;padding:.1cqw .5cqw;font-weight:800}
+#tab .g{display:flex;justify-content:space-between;gap:.5cqw}
+#tab .g em{color:#9bf;font-style:normal;white-space:nowrap}
+#tab .g.neg b{color:#ff7a90}#tab .g.pos b{color:#8dff6a}
+#ctl{width:min(100%,calc((100vh - 150px)*16/9));display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+#ctl button,#ctl select{background:#1c1250;color:#fff;border:1px solid #6b5bd6;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+#ctl button:hover{background:#2c1e80}
+#ctl .c{background:#0a4d5c}
+#gifts{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+#gifts div{border:1px solid #fff3;border-radius:8px;padding:3px 6px;display:flex;gap:4px;align-items:center;font-size:12px}
+#gifts .pos{border-color:#8dff6a88}#gifts .neg{border-color:#ff4d6d88}
+#gifts button{padding:2px 6px}
+@media (max-width:700px){#ctl{font-size:11px}}
+</style></head><body>
+<div id="wrap">
+<div id="stage">
+ <div id="game"><canvas id="gl"></canvas><canvas id="fx"></canvas>
+  <div id="logo">CHAT<b>RACE</b></div><div id="live">● AO VIVO</div>
+  <div id="banner"></div><div id="count"></div>
+  <div id="comm"><span>🎙️</span><span id="ctext">Bem-vindos à CHAT RACE!</span></div>
+  <div id="prog"></div>
+ </div>
+ <aside id="side">
+  <div id="follow">⭐ Siga o perfil e digite <b>ENTRAR</b> para participar!</div>
+  <div id="rank"></div>
+  <div id="chat"></div>
+  <div id="tab">
+   <div class="cm"><span>ESQUERDA ◀</span><span>DIREITA ▶</span><span>PULAR ⤴</span></div>
+   <div id="gt"></div>
+  </div>
+ </aside>
+</div>
+<div id="ctl">
+ <button id="bStart">▶ Reiniciar corrida</button><button id="bPause">⏸ Pausar</button>
+ <select id="who"></select>
+ <button class="c" data-c="ESQUERDA">◀ ESQUERDA</button><button class="c" data-c="DIREITA">DIREITA ▶</button><button class="c" data-c="PULAR">⤴ PULAR</button>
+ <button id="bFx">✨ Efeito aleatório</button><button id="bSay">🎙️ Comentarista</button>
+ <label><input type="checkbox" id="voice" checked> voz</label><select id="vsel"></select>
+ <label><input type="checkbox" id="auto" checked> chat e presentes automáticos</label>
+ <div id="gifts"></div>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),pick=a=>a[Math.floor(Math.random()*a.length)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const NL=6,LW=2.4,TRACK=2000,laneX=l=>-(NL-1)*LW/2+l*LW;
+const NAMES=['Lucas_BR','Mari','Gui_Turbo','Duda','Pedrinho','Bia_Racer'],COLS=['ff2e93','00e5ff','ffd400','7cff3a','ff7a1a','b26bff'],LANEO=[2,3,1,4,0,5];
+const VIEW=['Ana','Kauê','Tati','Rafa','Jão','Nina'],TALK=['vai vai vai!','🔥🔥🔥','que corrida!!','manda um presente!','pula pula!','kkkkk','quero o gelo neles','vou mandar a coroa 👑','segue lá pra entrar!'];
+const FX={
+ rocket:{n:'Foguete',e:'🚀',d:'+velocidade',p:1,g:[['Rosa','🌹'],['Coração','❤️'],['Raio','⚡']]},
+ shield:{n:'Escudo',e:'🛡️',d:'protege',p:1,g:[['Golfinho','🐬'],['Flor','🌸']]},
+ wings:{n:'Asas',e:'🕊️',d:'impulso',p:1,g:[['Chapéu','🎩'],['Bigode','🥸']]},
+ crown:{n:'Coroa',e:'👑',d:'vence!',p:1,g:[['Galáxia','🌌']]},
+ banana:{n:'Banana',e:'🍌',d:'trava 2 à frente',g:[['Raio','⚡']]},
+ ice:{n:'Gelo',e:'🧊',d:'freia todos',g:[['Rosquinha','🍩'],['Buquê','💐']]},
+ tornado:{n:'Tornado',e:'🌪️',d:'caos frente/trás',g:[['Barco','⛵']]},
+ flag:{n:'Bandeira Verm.',e:'🚩',d:'congela à frente',g:[['TikTok Universe','🪐']]}};
+$('#gt').innerHTML=Object.values(FX).map(f=>`<div class="g ${f.p?'pos':'neg'}"><b>${f.e} ${f.n}</b><span>${f.g.map(x=>x[0]).join(' · ')}</span><em>${f.d}</em></div>`).join('');
+$('#gifts').innerHTML=Object.entries(FX).map(([k,f])=>`<div class="${f.p?'pos':'neg'}">${f.e} ${f.n}: ${f.g.map((x,i)=>`<button data-k="${k}" data-i="${i}">${x[1]} ${x[0]}</button>`).join('')}</div>`).join('');
+$('#who').innerHTML='<option value="-1">Enviar como: aleatório</option>'+NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+// ---------- Three.js
+const R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(60,16/9,.1,500);
+S.fog=new THREE.Fog(0x9b3a8c,70,330);
+{const k=document.createElement('canvas');k.width=2;k.height=256;const x=k.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#1b0b5e');g.addColorStop(.55,'#c1308f');g.addColorStop(1,'#ffb347');x.fillStyle=g;x.fillRect(0,0,2,256);S.background=new THREE.CanvasTexture(k)}
+S.add(new THREE.HemisphereLight(0xffc7ff,0x3a1673,.95));
+const sunL=new THREE.DirectionalLight(0xfff0cc,.8);sunL.position.set(-20,40,10);S.add(sunL);
+const sun=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshBasicMaterial({color:0xffd166,fog:false}));S.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,TRACK+800),new THREE.MeshStandardMaterial({color:0x1fb86a}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.05,-TRACK/2);S.add(ground);
+{const c=document.createElement('canvas');c.width=416;c.height=256;const x=c.getContext('2d');x.fillStyle='#2b2d3f';x.fillRect(0,0,416,256);x.fillStyle='#00e5ff';x.fillRect(10,0,6,256);x.fillRect(400,0,6,256);x.fillStyle='#fff';for(let i=1;i<6;i++)x.fillRect(16+i*64-3,16,6,96);
+ const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,(TRACK+400)/14);t.anisotropy=8;
+ const r=new THREE.Mesh(new THREE.PlaneGeometry(15.6,TRACK+400),new THREE.MeshStandardMaterial({map:t,roughness:.8}));r.rotation.x=-Math.PI/2;r.position.set(0,0,-TRACK/2);S.add(r);}
+function banner(z,txt){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');for(let i=0;i<32;i++)for(let j=0;j<6;j++){x.fillStyle=(i+j)%2?'#fff':'#111';x.fillRect(i*16,j*16,16,16)}x.fillStyle='#000a';x.fillRect(0,20,512,56);x.fillStyle='#ffd400';x.font='bold 54px Impact,sans-serif';x.textAlign='center';x.fillText(txt,256,66);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(15.6,2.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(0,9,-z);S.add(m);
+ [-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.5,9,.5),new THREE.MeshStandardMaterial({color:0xffffff}));p.position.set(s*8,4.5,-z);S.add(p)});
+ const l=new THREE.Mesh(new THREE.PlaneGeometry(15.6,1.6),new THREE.MeshBasicMaterial({color:z?0xffffff:0x00e5ff}));l.rotation.x=-Math.PI/2;l.position.set(0,.03,-z);S.add(l)}
+banner(0,'LARGADA');banner(TRACK,'CHEGADA');
+const archM=[],pal=[0xff2e93,0x00e5ff,0xffd400,0x7cff3a,0xb26bff,0xff7a1a];
+for(let z=60;z<TRACK+300;z+=160){const m=new THREE.MeshStandardMaterial({color:0x222222,emissive:pal[(z/160|0)%6],emissiveIntensity:1});archM.push(m);
+ [[-8.4,5,0],[8.4,5,0],[0,10.2,1]].forEach(([x,y,w])=>{const a=new THREE.Mesh(w?new THREE.BoxGeometry(17,.6,.6):new THREE.BoxGeometry(.5,10,.5),m);a.position.set(x,y,-z);S.add(a)})}
+const bG=new THREE.BoxGeometry(1,1,1),cG=new THREE.ConeGeometry(1.4,4.5,8);
+for(let z=-40;z<TRACK+300;z+=22)[-1,1].forEach(s=>{
+ const h=6+Math.random()*22,b=new THREE.Mesh(bG,new THREE.MeshStandardMaterial({color:pick(pal),emissive:pick(pal),emissiveIntensity:.25}));b.scale.set(6+Math.random()*5,h,8);b.position.set(s*(20+Math.random()*10),h/2,-z);S.add(b);
+ const t=new THREE.Mesh(cG,new THREE.MeshStandardMaterial({color:Math.random()<.5?0x0f8a4a:0xff6fb5}));t.position.set(s*(11+Math.random()*4),2.2,-z-10);S.add(t);
+ const lp=new THREE.Mesh(new THREE.SphereGeometry(.35,8,8),new THREE.MeshBasicMaterial({color:z%44?0x00e5ff:0xff2e93}));lp.position.set(s*8.6,1.2,-z);S.add(lp)});
+const obs=[],mC=new THREE.MeshStandardMaterial({color:0xff6a00,emissive:0x552200}),mB=new THREE.MeshStandardMaterial({color:0xffe14d,emissive:0x665500}),gC=new THREE.ConeGeometry(.6,1.3,10),gB=new THREE.BoxGeometry(1.5,1.1,1.1);
+function genObs(){obs.forEach(o=>S.remove(o.m));obs.length=0;
+ for(let z=80;z<TRACK-80;z+=26+Math.random()*16){const ls=[],n=Math.random()<.35?2:1;while(ls.length<n){const l=Math.floor(Math.random()*NL);if(!ls.includes(l))ls.push(l)}
+  ls.forEach(l=>{const k=Math.random()<.5,m=new THREE.Mesh(k?gC:gB,k?mC:mB);m.position.set(laneX(l),k?.65:.55,-z);S.add(m);obs.push({z,l,m})})}}
+function label(t,col){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.6)';x.fillRect(8,8,240,48);x.font='bold 34px sans-serif';x.textAlign='center';x.fillStyle='#'+col;x.fillText(t,128,45);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false}));s.scale.set(4,1,1);s.position.y=3;return s}
+const cars=NAMES.map((name,i)=>{const col=parseInt(COLS[i],16),g=new THREE.Group(),M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c},o));
+ const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
+ add(new THREE.BoxGeometry(1.5,.6,2.8),M(col,{metalness:.4,roughness:.35}),0,.65,0);add(new THREE.BoxGeometry(1.1,.5,1.2),M(0x111a33,{metalness:.8,roughness:.1}),0,1.15,-.1);
+ add(new THREE.BoxGeometry(1.7,.1,.5),M(col),0,1.2,1.3);
+ [[-.85,-.95],[.85,-.95],[-.85,.95],[.85,.95]].forEach(([x,z])=>{const w=add(new THREE.CylinderGeometry(.38,.38,.3,16),M(0x111111),x,.38,z);w.rotation.z=Math.PI/2});
+ const fl=add(new THREE.ConeGeometry(.4,2,10),new THREE.MeshBasicMaterial({color:0xffa31a}),0,.7,2.4);fl.rotation.x=Math.PI/2;fl.visible=false;
+ const sh=add(new THREE.SphereGeometry(2.1,20,14),new THREE.MeshBasicMaterial({color:0x66ffcc,transparent:true,opacity:.28}),0,1,0);sh.visible=false;
+ const ice=add(new THREE.BoxGeometry(2.2,1.9,3.5),new THREE.MeshStandardMaterial({color:0xaee9ff,transparent:true,opacity:.6,emissive:0x1a6fa0}),0,1,0);ice.visible=false;
+ const wg=[-1,1].map(s=>{const w=add(new THREE.BoxGeometry(1.7,.08,.8),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffaa}),s*1.3,1.2,.3);w.visible=false;return[w,s]});
+ const pl=new THREE.PointLight(col,0,12);pl.position.y=1.5;g.add(pl);g.add(label(name,COLS[i]));g.visible=false;S.add(g);
+ return{i,name,col:COLS[i],g,fl,sh,ice,wg,pl,j:false,z:0,x:0,v:0,y:0,vy:0,lane:0,rk:9}});
+// ---------- Estado
+let phase='lobby',paused=false,cd=0,t=0,fin=0,shake=0,endT=0,chatT=2,giftT=12,joinT=5,commT=14,camZ=15;
+function reset(){genObs();fin=0;t=0;camZ=15;cars.forEach(c=>{Object.assign(c,{j:false,z:0,x:0,v:0,y:0,vy:0,lane:0,boost:0,bk:1,slow:0,sf:1,freeze:0,shield:0,wings:0,hit:0,spin:0,cool:0,crown:false,done:false,place:0,ai:Math.random(),sk:Math.random()*3,rk:9,ang:0,ovc:0});c.g.visible=false});
+ $('#chat').innerHTML='';[0,1,2].forEach(join);phase='count';cd=3.5;joinT=5;say('Preparar... a CHAT RACE vai começar!')}
+function join(i){const c=cars[i];if(!c||c.j)return;const used=cars.filter(k=>k.j).map(k=>k.lane),oth=cars.filter(k=>k.j);
+ c.lane=LANEO.find(l=>!used.includes(l));c.j=true;c.g.visible=true;c.x=laneX(c.lane);c.z=phase==='race'&&oth.length?Math.min(...oth.map(k=>k.z)):0;chat('cmd',c.name,'ENTRAR');chat('join',c.name,'🏁 entrou na corrida!')}
+const rk=()=>cars.filter(c=>c.j).sort((a,b)=>(b.done-a.done)||(a.done&&b.done?a.place-b.place:b.z-a.z));
+function chat(type,name,txt){const d=document.createElement('div'),c=cars.find(k=>k.name===name);d.className='m '+type;d.innerHTML=`<b style="color:#${c?c.col:'aab'}">${name}</b>${type==='cmd'?`<span>${txt}</span>`:txt}`;const ch=$('#chat');ch.appendChild(d);while(ch.children.length>14)ch.firstChild.remove()}
+function pop(c,txt,col){if(!c.j)return;const v=new THREE.Vector3(c.x,c.y+3.5,-c.z).project(C);if(v.z>1)return;const d=document.createElement('div');d.className='pop';d.textContent=txt;d.style.cssText=`left:${(v.x*.5+.5)*100}%;top:${(-v.y*.5+.5)*100}%;color:${col}`;$('#game').appendChild(d);setTimeout(()=>d.remove(),1300)}
+function say(txt){$('#ctext').textContent=txt;if($('#voice').checked&&'speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';u.rate=1.1;const v=speechSynthesis.getVoices().find(v=>v.name===$('#vsel').value);if(v)u.voice=v;u.pitch=1+Math.random()*.2;speechSynthesis.speak(u)}}
+function commentary(){const r=rk();if(r.length<2)return;const a=r[0],b=r[1],l=r[r.length-1];say(pick([`${a.name} lidera com ${Math.round(a.z)} metros!`,`${l.name} está em último, precisa de um presente!`,`Que briga entre ${a.name} e ${b.name}!`,'Cuidado com os obstáculos, galera!','Mandem presentes, o chat decide essa corrida!']))}
+function command(i,cmd){const c=cars[i];if(!c||!c.j)return;chat('cmd',c.name,cmd);if(phase!=='race'||c.done||c.freeze>0)return;
+ if(cmd==='ESQUERDA')c.lane=Math.max(0,c.lane-1);if(cmd==='DIREITA')c.lane=Math.min(NL-1,c.lane+1);if(cmd==='PULAR'&&c.y===0&&c.wings<=0){c.vy=15;pop(c,'⤴ PULO!','#00e5ff')}}
+function gift(k,gi,who){if(phase!=='race')return;const f=FX[k],act=cars.filter(x=>x.j&&!x.done);if(!act.length)return;const c=who<0?pick(act):cars[who];if(!c||!c.j||c.done)return;const q=1+gi*.3,gf=f.g[gi];
+ const list=rk().filter(x=>!x.done),p=list.indexOf(c);
+ const neg=(x,fn,txt)=>{if(x.shield>0){pop(x,'🛡️ BLOQUEOU!','#7cff3a');return}fn(x);pop(x,txt,'#ff4d6d')};
+ chat('gift',c.name,`enviou ${gf[1]} ${gf[0]} → ${f.e} ${f.n}`);
+ const B=$('#banner');B.innerHTML=`${gf[1]} <b>${c.name}</b> enviou ${gf[0]} → ${f.e} ${f.n.toUpperCase()}!`;B.classList.remove('on');void B.offsetWidth;B.classList.add('on');
+ if(k==='rocket'){c.boost=4*q;c.bk=1+q*.15+.45;pop(c,'🚀 TURBO!','#ffa31a')}
+ if(k==='shield'){c.shield=10*q;pop(c,'🛡️ ESCUDO!','#66ffcc')}
+ if(k==='wings'){c.wings=3.5*q;c.v+=8;pop(c,'🕊️ ASAS!','#ffffff')}
+ if(k==='crown'){c.crown=true;c.shield=99;pop(c,'👑 VITÓRIA!','#ffd400')}
+ if(k==='banana')list.slice(Math.max(0,p-2),p).forEach(x=>neg(x,y=>{y.slow=4*q;y.sf=.45;y.spin=.7},'🍌 ESCORREGOU!'));
+ if(k==='ice')list.filter(x=>x!==c).forEach(x=>neg(x,y=>{y.slow=5*q;y.sf=.55},'🧊 GELOU!'));
+ if(k==='tornado')[list[p-1],list[p+1]].filter(Boolean).forEach(x=>neg(x,y=>{y.spin=1.8;y.slow=3*q;y.sf=.4;y.lane=Math.floor(Math.random()*NL)},'🌪️ TORNADO!'));
+ if(k==='flag')list.slice(0,p).forEach(x=>neg(x,y=>{y.freeze=5*q},'🚩 PARADO!'));
+ shake=Math.max(shake,.4);say(`${c.name} mandou ${gf[0]}! ${f.n}!`)}
+// ---------- Loop
+function step(dt){const act=cars.filter(c=>c.j),avg=act.reduce((s,c)=>s+c.z,0)/act.length;
+ act.forEach(c=>{['boost','slow','freeze','shield','wings','hit','spin','cool','ovc'].forEach(k=>{if(c[k]>0)c[k]-=dt});
+  if(c.done){c.v+=(10-c.v)*dt;c.z+=c.v*dt;c.x+=(laneX(c.lane)-c.x)*Math.min(1,dt*6);return}
+  let m=1;if(c.boost>0)m*=c.bk;if(c.wings>0)m*=1.3;if(c.slow>0)m*=c.sf;if(c.hit>0)m*=.4;
+  let tv=(24+c.sk+cl((avg-c.z)*.05,-4,6))*m;if(c.freeze>0)tv=0;if(c.crown)tv=110;
+  c.v+=(tv-c.v)*Math.min(1,dt*(c.freeze>0?8:2.5));c.z+=c.v*dt;c.x+=(laneX(c.lane)-c.x)*Math.min(1,dt*9);
+  if(c.wings>0){c.y+=(2.6+Math.sin(t*6)*.3-c.y)*Math.min(1,dt*6);c.vy=0}else if(c.y>0||c.vy>0){c.vy-=40*dt;c.y+=c.vy*dt;if(c.y<=0){c.y=0;c.vy=0}}
+  if(c.cool<=0&&!c.crown)for(const o of obs)if(Math.abs(o.z-c.z)<1.7&&Math.abs(laneX(o.l)-c.x)<1.4&&c.y<1.1){if(c.shield>0){pop(c,'🛡️','#7cff3a');c.cool=1}else{c.hit=1.1;c.cool=1.6;c.v*=.3;c.spin=.9;shake=.7;pop(c,'💥 BATEU!','#ff9f1c')}break}
+  c.ai-=dt;if(c.ai<=0){c.ai=.2+Math.random()*.3;const o=obs.find(o=>o.l===c.lane&&o.z-c.z>3&&o.z-c.z<14);if(o&&Math.random()<.7){if(Math.random()<.45&&c.y===0)c.vy=15;else c.lane=cl(c.lane+(Math.random()<.5?-1:1),0,NL-1)}}
+  if(c.z>=TRACK){c.done=true;c.place=++fin;chat('join',c.name,`🏆 chegou em ${c.place}º!`);if(c.place===1){const B=$('#banner');B.innerHTML=`🏆 <b>${c.name}</b> VENCEU A CORRIDA!`;B.classList.remove('on');void B.offsetWidth;B.classList.add('on');say(`${c.name} venceu a CHAT RACE! Parabéns!`)}}});
+ if(phase!=='race')return;
+ rk().forEach((c,i)=>{if(c.rk>i&&c.ovc<=0&&!c.done&&t>8){pop(c,'ULTRAPASSOU!','#00e5ff');c.ovc=2.5}c.rk=i});
+ if(fin>=3||act.every(c=>c.done)){phase='end';endT=12;say(`Pódio: ${rk().slice(0,3).map(c=>c.name).join(', ')}.`)}}
+function visuals(dt){cars.filter(c=>c.j).forEach(c=>{const tilt=(c.x-laneX(c.lane))*.08;if(c.spin>0)c.ang+=dt*14;else c.ang=0;
+  c.g.position.set(c.x,c.y,-c.z);c.g.rotation.set(-c.vy*.012,c.ang+tilt,tilt*.5);
+  const fire=c.boost>0||c.crown||c.wings>0;c.fl.visible=fire;c.fl.scale.set(1,1+Math.random()*.6,1);c.sh.visible=c.shield>0;c.ice.visible=c.freeze>0;
+  c.wg.forEach(([w,s])=>{w.visible=c.wings>0;w.rotation.z=s*(.3+Math.sin(t*14)*.4)});c.pl.intensity=fire?8:c.hit>0?4:.8})}
+function camera(dt){const a=cars.filter(c=>c.j),mn=Math.min(...a.map(c=>c.z)),mx=Math.max(...a.map(c=>c.z)),sp=mx-mn,av=a.reduce((s,c)=>s+c.v,0)/a.length,bo=a.some(c=>c.boost>0||c.crown);
+ camZ+=(-mn+15+Math.min(sp*.2,8)-camZ)*Math.min(1,dt*4);shake*=.9;
+ C.position.set((Math.random()-.5)*shake,7.5+Math.min(sp*.1,6)+(Math.random()-.5)*shake,camZ);C.lookAt(0,1,camZ-24);
+ C.fov+=((60+(bo?10:0)+cl((av-24)*.3,0,8))-C.fov)*Math.min(1,dt*3);C.updateProjectionMatrix();sun.position.set(0,55,camZ-420);return{av,bo}}
+const fx=$('#fx'),fc=fx.getContext('2d');
+function lines(i){const w=fx.width,h=fx.height;fc.clearRect(0,0,w,h);if(i<=.05)return;fc.strokeStyle=`rgba(255,255,255,${.35*Math.min(i,1)})`;fc.lineWidth=2;
+ for(let k=0;k<40;k++){const a=Math.random()*6.283,r1=.35+Math.random()*.2,r2=r1+.15+Math.random()*.25;fc.beginPath();fc.moveTo(w/2+Math.cos(a)*r1*w*.6,h/2+Math.sin(a)*r1*h*.6);fc.lineTo(w/2+Math.cos(a)*r2*w*.6,h/2+Math.sin(a)*r2*h*.6);fc.stroke()}}
+function hud(){const r=rk();$('#rank').innerHTML='<div class="rh">🏆 RANKING</div>'+r.map((c,i)=>`<div class="rr p${i<3?i+1:0}"><span>${i<3?['🥇','🥈','🥉'][i]:i+1+'º'}</span><i style="background:#${c.col}"></i><span>${c.name}</span><span class="ds">${Math.round(Math.min(c.z,TRACK))}m</span><span class="sp">${Math.round(c.v*4.2)}<small>km/h</small></span></div>`).join('');
+ const P=$('#prog');while(P.children.length<NL)P.appendChild(document.createElement('i'));cars.forEach((c,i)=>{const d=P.children[i];d.style.display=c.j?'':'none';d.style.background='#'+c.col;d.style.left=Math.min(100,c.z/TRACK*100)+'%'})}
+function rndGift(c){const ks=Object.keys(FX).filter(k=>c||k!=='crown'||Math.random()<.04),k=pick(ks);gift(k,Math.floor(Math.random()*FX[k].g.length),-1)}
+function sim(dt){chatT-=dt;if(chatT<=0){chatT=.8+Math.random()*1.6;const a=cars.filter(c=>c.j);if(Math.random()<.5)chat('m',pick([...VIEW,...a.map(c=>c.name)]),pick(TALK));else command(pick(a).i,pick(['ESQUERDA','DIREITA','PULAR']))}
+ joinT-=dt;if(joinT<=0){joinT=7;const n=cars.find(c=>!c.j);if(n)join(n.i)}
+ giftT-=dt;if(giftT<=0){giftT=9+Math.random()*8;rndGift(false)}
+ commT-=dt;if(commT<=0){commT=16;commentary()}}
+let last=performance.now(),hc=0;
+function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000);last=n;
+ if(!paused){t+=dt;
+  if(phase==='count'){cd-=dt;const k=Math.ceil(cd);$('#count').textContent=cd<=0||k>3?'':k;if(cd<=0){phase='race';t=0;$('#count').textContent='VAI!';setTimeout(()=>$('#count').textContent='',900);say('Valendo! Largou!')}}
+  if(phase==='race'){step(dt);if($('#auto').checked)sim(dt)}
+  if(phase==='end'){step(dt*.5);endT-=dt;if(endT<=0)reset()}
+  archM.forEach((m,i)=>m.emissiveIntensity=.6+.5*Math.sin(t*3+i));visuals(dt)}
+ const o=camera(paused?0:dt);lines(cl((o.av-27)/14,0,1)+(o.bo?.5:0));R.render(S,C);hc-=dt;if(hc<=0){hc=.2;hud()}}
+function fit(){const g=$('#game'),w=g.clientWidth,h=g.clientHeight;R.setSize(w,h,false);fx.width=w;fx.height=h;C.aspect=w/h;C.updateProjectionMatrix()}
+addEventListener('resize',fit);
+$('#bStart').onclick=()=>{paused=false;$('#bPause').textContent='⏸ Pausar';reset()};
+$('#bPause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Continuar':'⏸ Pausar'};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const w=+$('#who').value;command(w<0?pick(cars.filter(c=>c.j)).i:w,b.dataset.c)});
+$('#gifts').onclick=e=>{const b=e.target.closest('button');if(b)gift(b.dataset.k,+b.dataset.i,+$('#who').value)};
+$('#bFx').onclick=()=>rndGift(true);$('#bSay').onclick=commentary;
+function voices(){const all=speechSynthesis.getVoices(),v=all.filter(v=>/pt/i.test(v.lang));$('#vsel').innerHTML=(v.length?v:all).map(v=>`<option>${v.name}</option>`).join('')}
+if('speechSynthesis' in window){voices();speechSynthesis.onvoiceschanged=voices}
+fit();reset();requestAnimationFrame(loop);
+</script></body></html>
