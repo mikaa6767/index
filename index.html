@@ -145,7 +145,7 @@ const cars=NAMES.map((name,i)=>{const col=parseInt(COLS[i],16),g=new THREE.Group
 // ---------- Estado
 let phase='lobby',paused=false,cd=0,t=0,fin=0,shake=0,endT=0,chatT=2,giftT=12,joinT=5,commT=14,camZ=15;
 function reset(){genObs();fin=0;t=0;camZ=15;cars.forEach(c=>{Object.assign(c,{j:false,z:0,x:0,v:0,y:0,vy:0,lane:0,boost:0,bk:1,slow:0,sf:1,freeze:0,shield:0,wings:0,hit:0,spin:0,cool:0,crown:false,done:false,place:0,ai:Math.random(),sk:Math.random()*3,rk:9,ang:0,ovc:0});c.g.visible=false});
- $('#chat').innerHTML='';[0,1,2].forEach(join);phase='count';cd=3.5;joinT=5;say('Preparar... a CHAT RACE vai começar!')}
+ $('#chat').innerHTML='';phase='count';cd=3.5;joinT=5;say('Preparar... a CHAT RACE vai começar!')}
 function join(i){const c=cars[i];if(!c||c.j)return;const used=cars.filter(k=>k.j).map(k=>k.lane),oth=cars.filter(k=>k.j);
  c.lane=LANEO.find(l=>!used.includes(l));c.j=true;c.g.visible=true;c.x=laneX(c.lane);c.z=phase==='race'&&oth.length?Math.min(...oth.map(k=>k.z)):0;chat('cmd',c.name,'ENTRAR');chat('join',c.name,'🏁 entrou na corrida!')}
 const rk=()=>cars.filter(c=>c.j).sort((a,b)=>(b.done-a.done)||(a.done&&b.done?a.place-b.place:b.z-a.z));
