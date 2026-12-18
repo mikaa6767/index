@@ -270,4 +270,13 @@ ws.onmessage = (event) => {
   }
 };
  fit();reset();requestAnimationFrame(loop);
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(() => console.log('Chat Race instalado!'))
+      .catch(error => console.log('Erro:', error));
+  });
+}
+</script>
 </script></body></html>
