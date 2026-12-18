@@ -218,5 +218,56 @@ $('#gifts').onclick=e=>{const b=e.target.closest('button');if(b)gift(b.dataset.k
 $('#bFx').onclick=()=>rndGift(true);$('#bSay').onclick=commentary;
 function voices(){const all=speechSynthesis.getVoices(),v=all.filter(v=>/pt/i.test(v.lang));$('#vsel').innerHTML=(v.length?v:all).map(v=>`<option>${v.name}</option>`).join('')}
 if('speechSynthesis' in window){voices();speechSynthesis.onvoiceschanged=voices}
-fit();reset();requestAnimationFrame(loop);
+// ---------- CONEXÃO COM O SERVIDOR CHAT RACE
+const ws = new WebSocket('wss://chat-race-tiktok.onrender.com/ws');
+
+const jogadores = new Map();
+
+ws.onopen = () => {
+  $('#live').textContent = '● SERVIDOR CONECTADO';
+  $('#live').style.background = '#16a34a';
+  console.log('Conectado ao servidor!');
+};
+
+ws.onclose = () => {
+  $('#live').textContent = '● DESCONECTADO';
+  $('#live').style.background = '#e11d48';
+};
+
+ws.onerror = () => {
+  console.log('Erro na conexão WebSocket');
+};
+
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+
+  if (data.type === 'status') {
+    console.log('Status TikTok:', data.connected);
+    return;
+  }
+
+  if (data.type === 'chat') {
+    const nome = data.username;
+    const mensagem = data.text.trim().toUpperCase();
+
+    if (mensagem === 'ENTRAR' && !jogadores.has(nome)) {
+      const livre = cars.find(c => !c.j);
+
+      if (livre) {
+        jogadores.set(nome, livre.i);
+        livre.name = nome;
+        join(livre.i);
+      }
+      return;
+    }
+
+    const indice = jogadores.get(nome);
+    if (indice === undefined) return;
+
+    if (['ESQUERDA', 'DIREITA', 'PULAR'].includes(mensagem)) {
+      command(indice, mensagem);
+    }
+  }
+};
+ fit();reset();requestAnimationFrame(loop);
 </script></body></html>
