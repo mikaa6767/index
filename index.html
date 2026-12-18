@@ -279,4 +279,35 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<button id="fullscreenBtn" onclick="toggleFullscreen()">
+  ⛶ TELA CHEIA
+</button>
+
+<style>
+#fullscreenBtn {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 99999;
+  background: #8b35ff;
+  color: white;
+  border: 2px solid #ff2da6;
+  border-radius: 12px;
+  padding: 10px 15px;
+  font-size: 14px;
+  font-weight: bold;
+}
+</style>
+
+<script>
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen()
+      .catch(error => console.log(error));
+  } else {
+    document.exitFullscreen();
+  }
+}
+</script>
+
 </script></body></html>
